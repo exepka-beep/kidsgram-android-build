@@ -111,6 +111,15 @@
     "bundle_id": "com.kidsgram.desktop",
     "linux_app_id": "com.kidsgram.desktop"
   },
+  "pc_client": {
+    "_comment": "ПК-версия делается как в XTree Gram: берётся ГОТОВЫЙ билд OwpenGram Desktop с GitHub-релизов, сборка НЕ нужна. Клиент подключается к серверу через Add server (host:port) и сам подтягивает RSA-ключ и имя с /owpengram/server-info.",
+    "distribution": "prebuilt",
+    "source_releases": "https://github.com/owpengram/owpengram-desktop-client/releases",
+    "exe_name": "KidsGram.exe",
+    "server_name": "KidsGram",
+    "server_description": "Self-hosted KidsGram server.",
+    "server_icon_env": "TELESRV_OWPENGRAM_SERVER_ICON"
+  },
   "server": {
     "_comment": "KidsGram: домена нет, клиент ходит на IP. Домен появится — заменить domain/base_url.",
     "domain": "2.27.202.1",
