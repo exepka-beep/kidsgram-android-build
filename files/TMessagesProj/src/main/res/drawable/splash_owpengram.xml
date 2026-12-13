@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- KlifGram: kept only so that any lingering reference to the old resource
-     name still resolves. The artwork is the stock Telegram logo. -->
+<!-- Kept only so that any lingering reference to the old resource name still
+     resolves. The artwork is the KidsGram splash. -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/splash_kidsgram"
     android:insetLeft="0dp"

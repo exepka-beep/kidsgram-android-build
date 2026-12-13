@@ -68,7 +68,7 @@ OPTIONAL_SECRETS = {"TELEGRAM_API_ID", "TELEGRAM_API_HASH"}
 
 # 205 файлов кастомизации XTree Gram + assets/countries.txt, где добавлен
 # диапазон KidsGram +1337 (1337;ZZ;KidsGram;XXXXX).
-OVERLAY_FILE_COUNT = 210
+OVERLAY_FILE_COUNT = 212
 XTREE_MARKERS = ("XTree Gram", "Xtreegram", "XTREEGRAM")
 SECRET_STRINGS = ("XtreegramStore", "NeonStore", "xtreegramkey")
 

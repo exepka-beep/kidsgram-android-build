@@ -91,11 +91,15 @@ except ImportError:  # pragma: no cover - скрипт всегда лежит �
 # Telegram — только к strings.xml, где текст не может быть идентификатором.
 XTREE_SOURCES = ("XTree Gram", "Xtreegram", "XTREEGRAM")
 
-# Старые бренды KiteGrams и KidsGram тоже могут затесаться в overlay: сборка
-# KidsGram взята с конвейера KidsGram, и часть файлов overlay была вручную
+# Старые бренды KiteGrams и KlifGram тоже могут затесаться в overlay: сборка
+# KidsGram взята с конвейера KlifGram, и часть файлов overlay была вручную
 # переписана под него. В Java ни один из них не является идентификатором
 # (в отличие от `Telegram`), поэтому эти правила безопасны.
-OLD_BRAND_SOURCES = ("KiteGrams", "KITEGRAMS", "KidsGram", "KIDSGRAM")
+#
+# ВАЖНО: здесь только СТАРЫЕ имена. KidsGram сюда попасть не должен — иначе
+# финальная проверка «остались ли следы» находит собственный бренд в каждом
+# втором файле и валит сборку.
+OLD_BRAND_SOURCES = ("KiteGrams", "KITEGRAMS", "KlifGram", "KLIFGRAM")
 
 # Файлы, которые надо просмотреть в поисках следов старых брендов.
 JAVA_MARKERS = XTREE_SOURCES + OLD_BRAND_SOURCES
