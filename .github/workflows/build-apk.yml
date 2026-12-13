@@ -276,6 +276,21 @@ jobs:
             --version-code "$APP_VERSION_CODE" \
             --version-name "$APP_VERSION_NAME"
 
+          # Native Android (ConnectionsManager::applyServerConfig) parses
+          # OWPENGRAM_RSA_KEY as PKCS#1 only. SPKI (BEGIN PUBLIC KEY) has the
+          # same fingerprint but is NOT recognised: req_DH_params is never
+          # sent and login hangs forever in a req_pq loop. rebrand_android.py
+          # converts SPKI -> PKCS#1; verify it actually happened.
+          OWPEN="$BUILD_DIR/TMessagesProj/src/main/java/org/telegram/owpengram/OwpengramServers.java"
+          grep -q 'BEGIN RSA PUBLIC KEY' "$OWPEN" || {
+            echo "FAIL: OWPENGRAM_RSA_KEY is not PKCS#1 -- login will hang in req_pq" >&2
+            exit 1
+          }
+          if grep -q '"-----BEGIN PUBLIC KEY' "$OWPEN"; then
+            echo "FAIL: SPKI key found in OwpengramServers.java -- native layer rejects it" >&2
+            exit 1
+          fi
+
       - name: Set api_id / api_hash
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}

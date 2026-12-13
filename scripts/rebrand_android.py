@@ -60,6 +60,7 @@ gradle.properties, и они правятся отдельными регекс�
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import pathlib
@@ -84,8 +85,10 @@ else:
 sys.path.insert(0, str(HERE))
 try:
     from fetch_server_key import fingerprint as rsa_fingerprint
+    from fetch_server_key import _to_pkcs1
 except ImportError:  # pragma: no cover - скрипт всегда лежит рядом
     rsa_fingerprint = None
+    _to_pkcs1 = None
 
 # Правила снятия следов XTree Gram. Именно они применяются к Java; группа
 # Telegram — только к strings.xml, где текст не может быть идентификатором.
@@ -106,6 +109,32 @@ JAVA_MARKERS = XTREE_SOURCES + OLD_BRAND_SOURCES
 
 PEM_BEGIN = re.compile(r"^-----BEGIN [A-Z0-9 ]*PUBLIC KEY-----\s*$", re.M)
 PEM_END = re.compile(r"^-----END [A-Z0-9 ]*PUBLIC KEY-----\s*$", re.M)
+PKCS1_BEGIN = "-----BEGIN RSA PUBLIC KEY-----"
+PKCS1_END = "-----END RSA PUBLIC KEY-----"
+
+
+def pem_to_pkcs1(pem: str) -> str:
+    """Приводит публичный ключ к PKCS#1 (BEGIN RSA PUBLIC KEY).
+
+    Нативный слой Android (ConnectionsManager::applyServerConfig) парсит
+    OWPENGRAM_RSA_KEY как PKCS#1. Файл с сервера часто приходит в SPKI
+    (``openssl rsa -pubout`` -> BEGIN PUBLIC KEY): отпечаток тот же, но
+    парсер нативного слоя такой формат не recognise -- ключ не находится,
+    req_DH_params не отправляется и вход висит в вечном req_pq loop.
+    Рабочий iOS-конвейер делает ровно ту же конвертацию в apply_rsa_key.py.
+    """
+    if PKCS1_BEGIN in pem:
+        return pem
+    if _to_pkcs1 is None:
+        raise ValueError("fetch_server_key._to_pkcs1 недоступен")
+    body = "".join(line.strip() for line in pem.splitlines()
+                   if line.strip() and not line.strip().startswith("-----"))
+    # Используем проверенный парсер из fetch_server_key: он находит SEQUENCE
+    # с 2048-битным n и e=65537 как в PKCS#1, так и внутри SPKI.
+    der = _to_pkcs1(base64.b64decode(body))
+    b64 = base64.b64encode(der).decode("ascii")
+    lines = [b64[i:i + 64] for i in range(0, len(b64), 64)]
+    return PKCS1_BEGIN + "\n" + "\n".join(lines) + "\n" + PKCS1_END
 
 
 
@@ -351,6 +380,15 @@ def patch_servers(root: pathlib.Path, args, report: list) -> None:
             report.append("FAIL --rsa-pem %s: это не PEM с публичным ключом "
                           "(нет BEGIN/END ... PUBLIC KEY)" % pem_path)
             return
+        # Нативный Android-слой принимает только PKCS#1. Если на входе SPKI
+        # (BEGIN PUBLIC KEY), конвертируем -- иначе fingerprint совпадает, но
+        # ключ не находится и вход висит в бесконечном req_pq (см. pem_to_pkcs1).
+        try:
+            pem = pem_to_pkcs1(pem)
+        except Exception as exc:
+            report.append("FAIL --rsa-pem %s: не удалось привести к PKCS#1: %s" % (pem_path, exc))
+            return
+        report.append("     формат ключа: %s" % ("PKCS#1" if PKCS1_BEGIN in pem else "другой"))
         body = "\\n".join(pem.splitlines())
         # OWPENGRAM_RSA_FINGERPRINT остаётся 0: нативный слой считает отпечаток из
         # PEM сам (ConnectionsManager::applyServerConfig). Вписывать сюда число не
