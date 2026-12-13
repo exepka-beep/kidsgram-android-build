@@ -199,6 +199,18 @@ jobs:
           # Контроль: overlay обязан был лечь поверх клона, а не рядом.
           test -f "$BUILD_DIR/TMessagesProj/src/main/java/org/telegram/owpengram/OwpengramServers.java"
 
+          # Стартовый экран использует именно этот файл (IntroActivity →
+          # splash_kidsgram → kidsgram_wordmark). Раньше сюда лежал PNG с
+          # логотипом KlifGram, и на экране отображался чужой бренд, хотя
+          # текстовый scanner находил APK чистым. Проверяем хэш картинки.
+          expected=a08ef60425b10b7da043219c60d4b54c490cd115bb6357daf0cca072df1b16f5
+          actual="$(sha256sum "$BUILD_DIR/TMessagesProj/src/main/res/drawable-nodpi/kidsgram_wordmark.png" | cut -d' ' -f1)"
+          test "$actual" = "$expected" || {
+            echo "FAIL: KidsGram wordmark mismatch: $actual" >&2
+            exit 1
+          }
+          echo "OK KidsGram wordmark: $actual"
+
       - name: Verify payments are disabled
         run: |
           set -euxo pipefail
