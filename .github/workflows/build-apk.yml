@@ -439,11 +439,19 @@ jobs:
           # На раннере, а не в образе: здесь есть python3, а разбор зипа не требует
           # Android SDK. Ключ сервера передаём как обязательную подстроку — так
           # проверяется, что в APK попал именно НАШ ключ, а не ключ XTree Gram.
-          # Вторая строка PEM — первая строка base64-тела.
+          #
+          # Берём тело из СКОНВЕРТИРОВАННОГО Java-файла (PKCS#1), а не из исходного
+          # PEM: ребрандинг переводит SPKI -> PKCS#1, поэтому вторая строка
+          # исходного PEM (MIIBIjAN...) в APK уже не встречается. Иначе сканер
+          # падает с «не найдено обязательное MIIBIjAN...» на полностью
+          # корректной сборке.
+          OWPEN="$BUILD_DIR/TMessagesProj/src/main/java/org/telegram/owpengram/OwpengramServers.java"
+          KEY_BODY="$(python3 - scripts/convert_pem_body.py "$RUNNER_TEMP/server-rsa-public.pem")"
+          test -n "$KEY_BODY" || { echo "FAIL: не найдено тело RSA-ключа в OwpengramServers.java" >&2; exit 1; }
+          grep -q "$KEY_BODY" "$OWPEN" || { echo "FAIL: тело RSA-ключа из PEM не вшито в OwpengramServers.java" >&2; exit 1; }
           #
           # Проверяем наличие APP_SERVER_HOST (IP), а не домена: в APK вшивается
           # именно он. Домен в бинарь не попадает и попасть не должен.
-          KEY_BODY="$(sed -n '2p' "$RUNNER_TEMP/server-rsa-public.pem")"
           echo "ищу адрес сервера: $APP_SERVER_HOST"
           echo "ищу ключ сервера: ${KEY_BODY:0:24}..."
           python3 tools/scan_apk.py "$APK_PATH" \
